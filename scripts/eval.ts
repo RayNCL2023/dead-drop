@@ -3,9 +3,9 @@
  * which the Track record screen reads. Runs the real analysts, so it costs API credit.
  *
  *   bun run eval              all cases
- *   bun run eval hi-mum ...   only the named cases (does not overwrite the saved record)
+ *   bun run eval hi-mum ...   only the named cases, merged into the saved record
  */
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { runAgent } from "@/lib/agentRunner";
 import { MODEL } from "@/lib/claude";
 import { bandMid, deskLeaning, deskScore } from "@/lib/desk";
@@ -130,7 +130,13 @@ const only = process.argv.slice(2);
 const cases = only.length ? EVAL_CASES.filter((c) => only.includes(c.id)) : EVAL_CASES;
 const usage: Usage = { input: 0, output: 0, searches: 0 };
 console.log(`Scoring ${cases.length} case(s) on ${MODEL}...\n`);
-const results = await pool(cases, 3, (c) => runCase(c, usage));
+const fresh = await pool(cases, 3, (c) => runCase(c, usage));
+
+// A partial run replaces just those cases in the saved record; the summary is rebuilt from every case.
+const RECORD = new URL("../public/track-record.json", import.meta.url);
+const previous = only.length && existsSync(RECORD) ? (JSON.parse(readFileSync(RECORD, "utf-8")) as { cases: typeof fresh; cost: Usage & { usd: number } }) : null;
+const byId = new Map([...(previous?.cases ?? []), ...fresh].map((r) => [r.id, r]));
+const results = EVAL_CASES.map((c) => byId.get(c.id)).filter((r): r is (typeof fresh)[number] => Boolean(r));
 
 // Summary
 const y = (r: (typeof results)[number]) => (r.truth === "hostile" ? 1 : 0);
@@ -158,7 +164,7 @@ const calibration = YARDSTICK.map((band) => {
 });
 
 const price = PRICES[MODEL] ?? PRICES["claude-opus-5-5"];
-const usd = (usage.input / 1e6) * price.input + (usage.output / 1e6) * price.output + usage.searches * SEARCH_PRICE;
+const usd = (usage.input / 1e6) * price.input + (usage.output / 1e6) * price.output + usage.searches * SEARCH_PRICE + (previous?.cost.usd ?? 0);
 
 const record = {
     ranAt: new Date().toISOString(),
@@ -175,14 +181,17 @@ const record = {
     },
     agents,
     calibration,
-    cost: { ...usage, usd: Math.round(usd * 100) / 100 },
+    cost: {
+        input: usage.input + (previous?.cost.input ?? 0),
+        output: usage.output + (previous?.cost.output ?? 0),
+        searches: usage.searches + (previous?.cost.searches ?? 0),
+        usd: Math.round(usd * 100) / 100,
+    },
     cases: results,
 };
 
 console.log(`\n${record.summary.correct}/${record.summary.n} correct · ${record.summary.falseAlarms} false alarm(s) · ${record.summary.missed} missed · ${record.summary.referred} referred · desk Brier ${record.summary.deskBrier?.toFixed(3)}`);
-console.log(`Tokens: ${usage.input} in, ${usage.output} out, ${usage.searches} searches ≈ $${record.cost.usd}`);
+console.log(`This run: ${usage.input} in, ${usage.output} out, ${usage.searches} searches. Record total ≈ $${record.cost.usd}`);
 
-if (!only.length) {
-    writeFileSync(new URL("../public/track-record.json", import.meta.url), `${JSON.stringify(record, null, 2)}\n`);
-    console.log("Saved public/track-record.json");
-}
+writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`);
+console.log("Saved public/track-record.json");

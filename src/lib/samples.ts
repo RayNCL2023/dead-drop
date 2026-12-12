@@ -66,4 +66,21 @@ Content-Type: text/html; charset=UTF-8
 <p>Do not share this email. It contains a secure link to your document.</p>
 <p>DocuSign Electronic Signature Service</p>`,
     },
+    {
+        label: "Money request",
+        hint: "Real PayPal email, scam inside",
+        text: `Return-Path: <service@paypal.com>
+Received: from mx0.slc.paypal.com (mx0.slc.paypal.com [173.0.84.226]) by mx.google.com
+Authentication-Results: mx.google.com; spf=pass smtp.mailfrom=service@paypal.com; dmarc=pass (p=REJECT) header.from=paypal.com
+From: "service@paypal.com" <service@paypal.com>
+To: you@example.co.uk
+Subject: You've got a money request from Northgate Billing Services
+Date: Fri, 12 Dec 2026 13:22:51 +0000
+Content-Type: text/html; charset=UTF-8
+
+<p>Northgate Billing Services sent you a money request for <b>£499.99 GBP</b>.</p>
+<p><b>Note from Northgate Billing Services:</b> Your annual Norton Security Premium plan has been renewed and £499.99 will be charged within 24 hours. If you did not authorise this renewal, call our billing department on 0808 157 0192 immediately to cancel and receive a full refund.</p>
+<p><a href="https://www.paypal.com/myaccount/transfer/requests">Pay now</a></p>
+<p>PayPal</p>`,
+    },
 ];

@@ -7,6 +7,13 @@ import YardstickBar from "@/components/(desk)/YardstickBar";
 import { deskLeaning } from "@/lib/desk";
 import type { AnalystDecision, YardstickTerm } from "@/lib/types";
 
+const ADVICE = {
+    FORGERY: "Treat it as a scam: don't click, reply or pay. Forward scam emails to report@phishing.gov.uk and texts to 7726.",
+    AUTHENTIC: "Looks genuine. If it asks for money or details, still check using contact details you already have.",
+    UNDECIDED: "Unclear. Don't act on it until you've checked with the sender on a number or website you already trust.",
+} as const;
+
+
 export default function ({
     desk,
     ready,
@@ -37,7 +44,7 @@ export default function ({
     return (
         <section
             aria-label="Desk assessment and your decision"
-            className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-[1.25rem] items-end border-t-[1px] border-burn pt-[1.25rem]"
+            className="sticky bottom-0 z-[5] grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-[1.25rem] items-end border-t-[1px] border-burn pt-[1.25rem] pb-[.25rem] bg-void"
         >
             <div className="flex flex-col gap-[.5rem]">
                 <p className="text-[.8125rem] text-dim">
@@ -49,6 +56,7 @@ export default function ({
                     {desk ? `It is ${desk.term.toLowerCase()} this intercept is hostile.` : "Awaiting reports."}
                 </p>
                 <YardstickBar score={desk?.score ?? null} />
+                {desk && <p className="text-[1rem] leading-snug text-pretty">{ADVICE[leaning]}</p>}
             </div>
 
             {pending ? (
@@ -85,7 +93,9 @@ export default function ({
                 </form>
             ) : (
                 <div className="flex flex-col gap-[.5rem]">
-                    <p className="text-[.8125rem] text-dim">{ready ? "Your call, analyst." : "You can decide now or wait for every report."}</p>
+                    <p className={twMerge("text-[.8125rem] text-dim", ready && "glow text-[1rem] animate-pulse")}>
+                        {ready ? "Your call, analyst. The desk only advises." : "You can decide now or wait for every report."}
+                    </p>
                     <div className="grid grid-cols-3 gap-[.5rem]">
                         <ButtonBase
                             disabled={!desk}

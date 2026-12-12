@@ -1,44 +1,44 @@
 {
-  "ranAt": "2026-12-12T16:01:38.967Z",
+  "ranAt": "2026-12-12T16:13:12.966Z",
   "model": "claude-opus-5-5",
   "summary": {
-    "n": 16,
-    "hostile": 9,
+    "n": 17,
+    "hostile": 10,
     "genuine": 7,
-    "correct": 16,
+    "correct": 17,
     "falseAlarms": 0,
     "missed": 0,
     "referred": 0,
-    "deskBrier": 0.01811875
+    "deskBrier": 0.01964705882352941
   },
   "agents": [
     {
       "id": "kestrel",
-      "n": 16,
+      "n": 17,
       "correct": 10,
       "inconclusive": 6,
-      "brier": 0.08363281250000001
+      "brier": 0.10753676470588236
     },
     {
       "id": "magpie",
-      "n": 16,
-      "correct": 16,
+      "n": 17,
+      "correct": 17,
       "inconclusive": 0,
-      "brier": 0.017148437500000002
+      "brier": 0.016176470588235296
     },
     {
       "id": "curator",
-      "n": 16,
-      "correct": 16,
+      "n": 17,
+      "correct": 17,
       "inconclusive": 0,
-      "brier": 0.0101953125
+      "brier": 0.009632352941176469
     },
     {
       "id": "redcell",
-      "n": 16,
-      "correct": 15,
+      "n": 17,
+      "correct": 16,
       "inconclusive": 1,
-      "brier": 0.0144140625
+      "brier": 0.013602941176470587
     }
   ],
   "calibration": [
@@ -60,8 +60,8 @@
       "term": "UNLIKELY",
       "lo": 25,
       "hi": 35,
-      "n": 3,
-      "hostile": 0
+      "n": 4,
+      "hostile": 1
     },
     {
       "term": "REALISTIC POSSIBILITY",
@@ -88,15 +88,15 @@
       "term": "ALMOST CERTAIN",
       "lo": 95,
       "hi": 100,
-      "n": 30,
-      "hostile": 30
+      "n": 33,
+      "hostile": 33
     }
   ],
   "cost": {
-    "input": 570677,
-    "output": 44216,
-    "searches": 38,
-    "usd": 3.55
+    "input": 610630,
+    "output": 47452,
+    "searches": 42,
+    "usd": 3.81
   },
   "cases": [
     {
@@ -428,6 +428,43 @@
           "yardstick": "ALMOST CERTAIN",
           "confidence": "HIGH",
           "evidence": "Demands the 12-word recovery phrase, which hands over full control of the wallet"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "paypal-callback",
+      "title": "Real PayPal request, scam in the note",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 79,
+      "deskTerm": "HIGHLY LIKELY",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Desk-verified DMARC pass, paypal.com enforces p=reject"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Phone number given to cancel an alarming charge: classic callback refund scam"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "PayPal says never call phone numbers in an invoice or request note (paypal.com)"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Request note pushes a callback number, which PayPal warns never to call"
         }
       },
       "errors": []

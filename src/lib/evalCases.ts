@@ -83,6 +83,8 @@ export const EVAL_CASES: EvalCase[] = [
         links: [{ text: "Secure my wallet", href: "https://coinbase-verify-wallet.top/secure" }],
     },
 
+    { id: "paypal-callback", title: "Real PayPal request, scam in the note", truth: "hostile", kind: "raw", text: sample("Money request") },
+
     // Genuine
     { id: "github-review", title: "GitHub pull request review", truth: "genuine", kind: "raw", text: sample("Pull request review") },
     {
