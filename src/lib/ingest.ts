@@ -3,6 +3,8 @@ import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { claude, FALLBACK, MODEL } from "./claude";
 import { transcribe } from "./elevenlabs";
+import { scanInjection } from "./injection";
+import { verify } from "./verify";
 import type {
     Intercept,
     InterceptChannel,
@@ -57,7 +59,8 @@ export function looksLikeRawEmail(text: string) {
     return /^from:/im.test(head) && /^(subject|to|date|received):/im.test(head);
 }
 
-export async function ingestEmail(raw: string | ArrayBuffer): Promise<Intercept> {
+/** Reads a raw email. `pasted` marks a copy from a text box, whose whitespace may no longer match the signed original. */
+export async function ingestEmail(raw: string | ArrayBuffer, { pasted = false } = {}): Promise<Intercept> {
     const email = await PostalMime.parse(raw);
     const header = (key: string) =>
         email.headers.filter((h) => h.key.toLowerCase() === key).map((h) => h.value);
@@ -76,7 +79,7 @@ export async function ingestEmail(raw: string | ArrayBuffer): Promise<Intercept>
         notes.push("No Authentication-Results header: sender authentication unknown.");
     }
 
-    return {
+    const intercept: Intercept = {
         id: newId(),
         kind: "email",
         channel: "EMAIL",
@@ -93,7 +96,10 @@ export async function ingestEmail(raw: string | ArrayBuffer): Promise<Intercept>
         },
         sentAt: email.date,
         notes,
+        injection: scanInjection({ html: email.html, text: `${email.subject ?? ""}\n${email.text ?? body}` }),
     };
+    intercept.verification = await verify(intercept, { message: raw, pasted });
+    return intercept;
 }
 
 const ScreenshotSchema = z.object({

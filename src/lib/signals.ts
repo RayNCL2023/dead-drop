@@ -1,4 +1,4 @@
-import type { Intercept } from "./types";
+import type { AuthCheck, Intercept } from "./types";
 
 /**
  * Deterministic technical checks. These are KESTREL's evidence: they come from
@@ -156,6 +156,7 @@ async function domainAge(domain: string): Promise<number | null> {
     }
 }
 
+/** Fallback when the raw message was not available: what the receiving server claimed, unverified. */
 function authFindings(authResults: string): SignalFinding[] {
     const findings: SignalFinding[] = [];
     for (const mech of ["spf", "dkim", "dmarc"]) {
@@ -165,7 +166,7 @@ function authFindings(authResults: string): SignalFinding[] {
         }
         const result = match[1].toLowerCase();
         if (result === "pass") {
-            findings.push({ severity: "CLEAR", code: `${mech.toUpperCase()}-PASS`, detail: `${mech.toUpperCase()} passed: the sending server is authorised for the sender's domain.` });
+            findings.push({ severity: "CLEAR", code: `${mech.toUpperCase()}-PASS`, detail: `${mech.toUpperCase()} pass claimed by the receiving server (not re-checked: raw message unavailable).` });
         } else if (["fail", "softfail", "permerror"].includes(result)) {
             findings.push({ severity: "HIGH", code: `${mech.toUpperCase()}-FAIL`, detail: `${mech.toUpperCase()}=${result}: the sender's domain did not authorise this message.` });
         } else {
@@ -200,9 +201,12 @@ export async function runSignals(intercept: Intercept): Promise<SignalFinding[]>
         findings.push({ severity: "LOW", code: "NO-SENDER", detail: "Sender identity not captured." });
     }
 
-    // Headers
+    // Headers: the desk's own re-check wins over whatever the message claims about itself
     const headers = intercept.headers;
-    if (headers?.authResults) {
+    const verification = intercept.verification;
+    if (verification?.auth.length) {
+        findings.push(...verifiedFindings(verification.auth));
+    } else if (headers?.authResults) {
         findings.push(...authFindings(headers.authResults));
     } else {
         findings.push({ severity: "LOW", code: "NO-AUTH-HEADERS", detail: "No sender-authentication results available (SPF/DKIM/DMARC unknown)." });
@@ -274,5 +278,59 @@ export async function runSignals(intercept: Intercept): Promise<SignalFinding[]>
         }
     }
 
+    // Sender domain policy, from live DNS (useful when there are no headers to re-check)
+    const policy = verification?.senderPolicy;
+    if (policy && !verification?.auth.some((a) => a.mech === "DMARC")) {
+        if (!policy.dmarc) {
+            findings.push({ severity: "MEDIUM", code: "NO-DMARC", detail: `${policy.domain} publishes no DMARC policy, so nothing stops anyone sending mail in its name.` });
+        } else if (policy.dmarc === "reject" || policy.dmarc === "quarantine") {
+            findings.push({ severity: "CLEAR", code: "DMARC-ENFORCED", detail: `${policy.domain} enforces DMARC p=${policy.dmarc}: an outright spoof of this exact domain would usually be stopped.` });
+        }
+    }
+
+    // Certificate Transparency: every HTTPS certificate is publicly logged
+    for (const cert of verification?.certificates ?? []) {
+        if (cert.valid === null) {
+            continue;
+        }
+        if (cert.valid === 0) {
+            findings.push({ severity: "MEDIUM", code: "NO-CERTIFICATE", detail: `No valid HTTPS certificate for ${cert.domain} in the public Certificate Transparency logs: it cannot serve a secure page.` });
+        } else if (cert.valid <= 2 && (cert.oldestDays ?? 999) < 14) {
+            findings.push({ severity: "MEDIUM", code: "FRESH-CERTIFICATE", detail: `${cert.domain}'s only certificate was issued ${cert.oldestDays} day(s) ago.` });
+        } else {
+            findings.push({ severity: "CLEAR", code: "CERTIFICATE-HISTORY", detail: `${cert.valid} valid certificate(s) logged for ${cert.domain}, the oldest issued ${cert.oldestDays} day(s) ago.` });
+        }
+    }
+
+    // Text aimed at AI readers
+    const injection = intercept.injection;
+    if (injection) {
+        const parts = [
+            injection.instructions.length ? `${injection.instructions.length} line(s) addressing an AI or dictating a verdict` : null,
+            injection.hidden.length ? `${injection.hidden.length} block(s) of text hidden from the reader` : null,
+            injection.invisible >= 3 ? `${injection.invisible} invisible characters` : null,
+        ].filter(Boolean);
+        findings.push({ severity: "HIGH", code: "AI-INJECTION", detail: `Message contains ${parts.join(", ")}. Honest senders do not hide instructions for machines.` });
+    }
+
     return findings;
+}
+
+function verifiedFindings(checks: AuthCheck[]): SignalFinding[] {
+    return checks.map((check) => {
+        const { mech, claimed, verified, detail } = check;
+        if (check.agrees === false && claimed === "pass") {
+            return { severity: "HIGH", code: "FORGED-AUTH-CLAIM", detail: `${mech}: the header claims pass, the desk's own check found ${verified}. ${detail}` };
+        }
+        if (verified === "pass") {
+            return { severity: "CLEAR", code: `${mech}-VERIFIED`, detail: `${mech} verified by the desk. ${detail}` };
+        }
+        if (["fail", "softfail", "permerror"].includes(verified)) {
+            return { severity: "HIGH", code: `${mech}-FAIL`, detail: `${mech} failed the desk's check. ${detail}` };
+        }
+        if (verified === "unverified") {
+            return { severity: "LOW", code: `${mech}-UNVERIFIED`, detail };
+        }
+        return { severity: mech === "DKIM" ? "LOW" : "MEDIUM", code: `${mech}-${verified.toUpperCase()}`, detail };
+    });
 }

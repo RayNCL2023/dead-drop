@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import ButtonBase from "@/components/(buttons)/ButtonBase";
 import ButtonPrimary from "@/components/(buttons)/ButtonPrimary";
+import Verification from "@/components/(desk)/Verification";
 import { SAMPLES } from "@/lib/samples";
 import type { Intercept } from "@/lib/types";
 
@@ -32,6 +33,7 @@ function Envelope({ intercept, preview }: { intercept: Intercept; preview?: stri
                 <Field label="Subject" value={intercept.subject} />
                 <Field label="Links" value={intercept.links.length ? String(intercept.links.length) : undefined} />
             </dl>
+            <Verification intercept={intercept} />
             {preview && (
                 <img src={preview} alt="The intercepted screenshot" className="max-h-[12rem] self-start border-[1px] border-burn grayscale contrast-125" />
             )}

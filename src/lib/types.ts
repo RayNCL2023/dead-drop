@@ -33,6 +33,41 @@ export type Intercept = {
     visualNotes?: string[];
     /** Notes from the ingest stage, e.g. "headers unavailable". */
     notes: string[];
+    /** The desk's own checks against live DNS and certificate logs, not the message's claims. */
+    verification?: Verification;
+    /** Text aimed at AI readers rather than the person: hidden instructions, invisible characters. */
+    injection?: Injection;
+};
+
+/** One authentication mechanism: what the message claimed, and what the desk found when it checked. */
+export type AuthCheck = {
+    mech: "SPF" | "DKIM" | "DMARC";
+    claimed: string | null;
+    verified: string;
+    /** Whether the claim and the desk's own check agree; null when nothing was claimed. */
+    agrees: boolean | null;
+    detail: string;
+};
+
+export type SenderPolicy = { domain: string; dmarc: string | null };
+
+/** Currently valid certificates for a link domain in the public Certificate Transparency logs. */
+export type CertRecord = { domain: string; valid: number | null; newestDays: number | null; oldestDays: number | null };
+
+export type Verification = {
+    auth: AuthCheck[];
+    senderPolicy?: SenderPolicy;
+    certificates: CertRecord[];
+    checkedAt: string;
+};
+
+export type Injection = {
+    /** Text hidden from the reader with CSS or markup tricks. */
+    hidden: string[];
+    /** Lines that address an AI system or try to dictate a verdict. */
+    instructions: string[];
+    /** Count of zero-width and bidirectional control characters. */
+    invisible: number;
 };
 
 export type AgentId = "kestrel" | "magpie" | "curator" | "redcell";
@@ -67,7 +102,8 @@ export type Verdict = {
 export type AgentEvent =
     | { t: "log"; text: string }
     | { t: "verdict"; verdict: Verdict }
-    | { t: "error"; message: string };
+    | { t: "error"; message: string }
+    | { t: "usage"; input: number; output: number; searches: number };
 
 export type AnalystDecision = "FORGERY" | "AUTHENTIC" | "REFERRED";
 

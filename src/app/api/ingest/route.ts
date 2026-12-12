@@ -8,6 +8,8 @@ import {
     ingestVoice,
     looksLikeRawEmail,
 } from "@/lib/ingest";
+import { scanInjection } from "@/lib/injection";
+import { verify } from "@/lib/verify";
 import type { InterceptChannel } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -27,7 +29,7 @@ async function fromForm(form: FormData) {
     if (typeof text === "string" && text.trim()) {
         const channel = form.get("channel");
         return looksLikeRawEmail(text)
-            ? ingestEmail(text)
+            ? ingestEmail(text, { pasted: true })
             : ingestText(
                   text,
                   CHANNELS.includes(channel as InterceptChannel)
@@ -76,6 +78,10 @@ export async function POST(request: Request) {
         if (!intercept.body && !intercept.subject) {
             return fail("The intercept is empty.");
         }
+
+        // Emails were verified with their raw source; everything else gets the checks that need no headers.
+        intercept.injection ??= scanInjection({ text: `${intercept.subject ?? ""}\n${intercept.body}` });
+        intercept.verification ??= await verify(intercept);
 
         return Response.json({ intercept });
     } catch (error) {
