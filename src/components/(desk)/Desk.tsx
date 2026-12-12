@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ButtonBase from "@/components/(buttons)/ButtonBase";
+import NcscBrief, { type Problem } from "@/components/(desk)/NcscBrief";
 import CrtScreen from "@/components/(crt)/CrtScreen";
 import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
 import AgentFile from "@/components/(desk)/AgentFile";
@@ -70,6 +71,13 @@ const VOCAB: Vocabulary<AgentId> = {
 
 /** What the analyst says aloud to make each decision. */
 const SAY: Record<AnalystDecision, string> = { FORGERY: "forgery", AUTHENTIC: "authentic", REFERRED: "refer" };
+
+const NCSC: Problem[] = [
+    { code: "CC4", question: "How do we make phishing a thing of the past?", answer: "Users should not have to spot phishing; computers should do the heavy lifting. The desk re-checks DKIM, SPF and DMARC live, the sender's DMARC policy, domain age and certificate history, flags brand impersonation, explains the tells in plain English and routes reports to report@phishing.gov.uk and 7726." },
+    { code: "AI3", question: "How can AI strengthen threat detection, triage and incident response?", answer: "Four analysts triage a suspicious message in parallel, each from different evidence, and the human decides." },
+    { code: "AI4", question: "How should autonomous or semi-autonomous cyber defence systems be evaluated and assured?", answer: "Every desk is measured by an eval: accuracy, false alarms, Brier score and calibration per yardstick term. A human signs off every verdict." },
+    { code: "AI5", question: "How can individual AI and machine learning systems be secured throughout their lifecycle?", answer: "Deterministic checks catch hidden instructions aimed at AI before any model reads the content, and the analysts treat them as evidence of manipulation." },
+];
 
 export default function () {
     const [booted, setBooted] = useState(true);
@@ -422,6 +430,7 @@ export default function () {
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem] text-[.875rem]">
                     <Clock />
                     <RadioMic onCommand={onVoice} enabled={booted} />
+                    <NcscBrief challenge="main challenge, From Manchester with Love" problems={NCSC} />
                     <ButtonBase onClick={toggleMute} aria-pressed={!muted} className="text-[.8125rem]">
                         Sound {muted ? "off" : "on"}
                     </ButtonBase>
