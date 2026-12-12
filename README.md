@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dead Drop
 
-## Getting Started
+A counter-intelligence desk for phishing, scams and impersonation. SpyHack 2026 main challenge, tackling NCSC research problem **CC4: "How do we make phishing a thing of the past?"**
 
-First, run the development server:
+Drop in a suspicious email (.eml or pasted with headers), a screenshot of a DM or email, or send one straight from Gmail or Outlook. Four AI analysts examine it independently, each with different evidence:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Analyst | Discipline | Sees |
+|---|---|---|
+| KESTREL | Signals | Headers, sender authentication (SPF/DKIM/DMARC), lookalike domains, link mismatches, domain age from public registry records. Never sees the wording. |
+| MAGPIE | Linguist | Only the words: pressure tactics, pretexts, impersonation tells. Never sees addresses or links. |
+| CURATOR | Archivist | Searches the open web to verify the claims: real domains, real processes, known scam campaigns. |
+| RED CELL | Devil's advocate | Reads the other three verdicts and argues the opposite case to stop groupthink. |
+
+Each analyst reports a probability using the UK intelligence probability yardstick ("highly likely", "realistic possibility"…), separate from its confidence. The desk combines them, but **the human makes the final call**. Overruling the desk requires stated grounds, and every decision is filed in the case log.
+
+## Why this design
+
+- **Real independence.** Each analyst gets different evidence, so they cannot all make the same mistake together.
+- **Meaningful human oversight.** This follows the NCSC's call to show where human judgement stays essential. The tool advises, the person decides, and overrules are recorded.
+- **Catches phishing where it lands.** The browser extension sends the open email from Gmail or Outlook in one click.
+
+## Run it
+
+```
+bun install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY and (optionally) ELEVENLABS_API_KEY
+bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Try the training intercepts on the left.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Optional: put four portrait photos in `public/agents/` (`kestrel.jpg`, `magpie.jpg`, `curator.jpg`, `redcell.jpg`). They are dithered into 1-bit phosphor dossier photos automatically.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Inbox extension
 
-## Learn More
+1. Chrome → `chrome://extensions` → enable Developer mode → **Load unpacked** → choose the `extension/` folder.
+2. Open an email in Gmail or Outlook on the web and press **Send to the desk**.
+3. If the desk isn't on `localhost:3000`, set its address in the extension's options.
 
-To learn more about Next.js, take a look at the following resources:
+The email travels in the URL fragment, which browsers never send to a server. The desk reads it and clears it.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16, Tailwind 4, Claude Opus 5.5 (vision intake, streaming analysts, server-side web search), ElevenLabs (agent voices), RDAP (domain registration dates).
