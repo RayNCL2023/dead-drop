@@ -18,7 +18,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "KESTREL",
         discipline: "SIGNALS",
         method: "Sender authentication, domains, links, registry records",
-        portrait: "/agents/kestrel.jpg",
+        portrait: "/agents/kestrel.png",
         weight: 1.2,
     },
     {
@@ -26,7 +26,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "MAGPIE",
         discipline: "LINGUIST",
         method: "Wording only: pressure, pretext, impersonation tells",
-        portrait: "/agents/magpie.jpg",
+        portrait: "/agents/magpie.png",
         weight: 1,
     },
     {
@@ -34,7 +34,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "CURATOR",
         discipline: "ARCHIVIST",
         method: "Checks claims against open sources and known scams",
-        portrait: "/agents/curator.jpg",
+        portrait: "/agents/curator.png",
         weight: 1,
     },
     {
@@ -42,7 +42,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "RED CELL",
         discipline: "DEVIL'S ADVOCATE",
         method: "Reads the desk's verdicts and argues the other side",
-        portrait: "/agents/redcell.jpg",
+        portrait: "/agents/redcell.png",
         final: true,
         weight: 0.6,
     },

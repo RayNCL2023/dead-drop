@@ -29,7 +29,7 @@ bun run dev
 
 Open http://localhost:3000. Try the training intercepts on the left.
 
-Optional: put four portrait photos in `public/agents/` (`kestrel.jpg`, `magpie.jpg`, `curator.jpg`, `redcell.jpg`). They are dithered into 1-bit phosphor dossier photos automatically.
+Agent portraits live in `public/agents/` (`kestrel.png`, `magpie.png`, `curator.png`, `redcell.png`), drawn as noir surveillance photos and dithered into 1-bit phosphor dossier photos on screen. Replace any of them with a real photo of the same name.
 
 ### Inbox extension
 
