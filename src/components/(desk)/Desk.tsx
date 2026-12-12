@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ButtonBase from "@/components/(buttons)/ButtonBase";
 import CrtScreen from "@/components/(crt)/CrtScreen";
 import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
+import AgentFile from "@/components/(desk)/AgentFile";
 import Boot from "@/components/(desk)/Boot";
 import CaseLog from "@/components/(desk)/CaseLog";
 import DecisionBar from "@/components/(desk)/DecisionBar";
 import InterceptPanel from "@/components/(desk)/InterceptPanel";
 import Stamp from "@/components/(desk)/Stamp";
 import { AGENTS } from "@/lib/agentsMeta";
-import { onSpeakerChange, setMuted, speak, stopVoices, thud, tick } from "@/lib/audio";
+import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick, voiceAvailable, type Line } from "@/lib/audio";
 import { deskLeaning, deskScore } from "@/lib/desk";
 import { streamAgent } from "@/lib/streamAgent";
 import type { AgentId, AnalystDecision, CaseFile, Intercept, Verdict } from "@/lib/types";
@@ -54,7 +55,11 @@ export default function () {
     const [ingesting, setIngesting] = useState(false);
     const [ingestError, setIngestError] = useState<string>();
     const [agents, setAgents] = useState(idle);
-    const [speaking, setSpeaking] = useState<string | null>(null);
+    const [line, setLine] = useState<Line | null>(null);
+    /** Agents who have had their turn on the line in this case. */
+    const [heard, setHeard] = useState<Set<string>>(new Set());
+    const [voiceOn, setVoiceOn] = useState(false);
+    const [openId, setOpenId] = useState<AgentId | null>(null);
     const [muted, setMutedState] = useState(false);
     const [stamp, setStamp] = useState<{ decision: AnalystDecision; caseId: string } | null>(null);
     const [cases, setCases] = useState<CaseFile[]>([]);
@@ -64,7 +69,13 @@ export default function () {
     useEffect(() => {
         setBooted(sessionStorage.getItem("dead-drop:booted") === "1");
         setCases(JSON.parse(localStorage.getItem(STORE) ?? "[]") as CaseFile[]);
-        onSpeakerChange(setSpeaking);
+        void voiceAvailable().then(setVoiceOn);
+        onSpeakerChange((next) => {
+            setLine(next);
+            if (next) {
+                setHeard((prev) => new Set(prev).add(next.speaker));
+            }
+        });
     }, []);
 
     const finishBoot = useCallback(() => {
@@ -114,6 +125,7 @@ export default function () {
                 return null;
             }
             patch(id, { status: "reported", verdict });
+            void sfx("filed", 0.3);
             void speak(id, verdict.spoken);
             return verdict;
         } catch (error) {
@@ -128,6 +140,8 @@ export default function () {
         abort.current?.abort();
         const controller = new AbortController();
         abort.current = controller;
+        stopVoices();
+        setHeard(new Set());
 
         setAgents(() => {
             const next = idle();
@@ -165,6 +179,7 @@ export default function () {
             if (!res.ok || !data.intercept) {
                 throw new Error(data.error ?? `Intake failed (${res.status}).`);
             }
+            void sfx("intercept", 0.5);
             setIntercept(data.intercept);
             setPreview(previewUrl);
             void investigate(data.intercept);
@@ -198,6 +213,8 @@ export default function () {
         setIntercept(null);
         setPreview(undefined);
         setAgents(idle());
+        setHeard(new Set());
+        setOpenId(null);
     };
 
     const decide = (decision: AnalystDecision, reason?: string) => {
@@ -236,6 +253,10 @@ export default function () {
     const toggleMute = () => {
         setMuted(!muted);
         setMutedState(!muted);
+        if (!muted) {
+            // Muting drops the queue: show every waiting agent's words as text instead.
+            setHeard(new Set(AGENTS.map((a) => a.id)));
+        }
     };
 
     return (
@@ -270,7 +291,14 @@ export default function () {
 
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-[1rem] content-start">
                     {AGENTS.map((agent) => (
-                        <AgentCard key={agent.id} agent={agent} state={agents[agent.id]} speaking={speaking === agent.id} />
+                        <AgentCard
+                            key={agent.id}
+                            agent={agent}
+                            state={agents[agent.id]}
+                            line={line?.speaker === agent.id ? line : null}
+                            held={voiceOn && !muted && Boolean(agents[agent.id].verdict) && !heard.has(agent.id)}
+                            onOpen={() => setOpenId(agent.id)}
+                        />
                     ))}
                 </div>
             </main>
@@ -278,6 +306,13 @@ export default function () {
             {intercept && <DecisionBar desk={desk} ready={allDone} reporting={reporting} onDecide={decide} />}
 
             {stamp && <Stamp decision={stamp.decision} caseId={stamp.caseId} onDismiss={() => setStamp(null)} />}
+            {openId && (
+                <AgentFile
+                    agent={AGENTS.find((a) => a.id === openId)!}
+                    state={agents[openId]}
+                    onClose={() => setOpenId(null)}
+                />
+            )}
             {showCases && <CaseLog cases={cases} onClose={() => setShowCases(false)} />}
         </CrtScreen>
     );
